@@ -3,169 +3,151 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PiNexus Hub - Giao Dịch Thuần Pi Mainnet & Testnet</title>
+    <title>PiAutoPay - Tự Động Chuyển Ví Người Mua Thanh Toán (5–9 Pi)</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+    <script>
+        try {
+            if (window.Pi) {
+                window.Pi.init({ version: "2.0", sandbox: false });
+            }
+        } catch (e) {}
+    </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        .glass-card { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); }
-    </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-sky-50 via-amber-50/60 to-purple-50 text-slate-800 flex flex-col pb-24">
+<body class="min-h-screen bg-gradient-to-br from-sky-50 via-amber-50/70 to-purple-50 text-slate-800 flex flex-col pb-24">
 
-    <!-- TOP STICKY COMMAND BAR -->
-    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
-            <!-- LEFT: DRAWER & BRAND -->
-            <div class="flex items-center gap-2.5">
-                <button onclick="toggleDrawer()" class="w-10 h-10 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
-                    <i class="fa-solid fa-grid-2 text-base"></i>
-                </button>
-                <div class="hidden md:block cursor-pointer" onclick="switchTab('market')">
-                    <div class="font-black text-sm tracking-tight text-slate-900">PiNexus Hub</div>
-                    <div class="text-[10px] font-bold uppercase tracking-wider text-purple-600">Mainnet & Testnet Bridge</div>
+    <!-- HEADER -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-6 py-3 flex items-center justify-between shadow-sm gap-2">
+        <div class="flex items-center gap-2.5">
+            <button onclick="toggleDrawer()" class="w-10 h-10 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
+                <i class="fa-solid fa-bars text-base"></i>
+            </button>
+            <div class="hidden sm:block cursor-pointer" onclick="switchTab('shop')">
+                <div class="font-black text-sm text-slate-900">PiAutoPay</div>
+                <div class="text-[10px] font-bold text-emerald-600 uppercase">Chuyển Ví Người Mua • 5–9 Pi</div>
+            </div>
+        </div>
+
+        <!-- AVATAR UPLOAD -->
+        <div class="flex items-center gap-2.5 mx-auto">
+            <div class="relative group cursor-pointer p-0.5 rounded-full bg-gradient-to-tr from-sky-400 via-amber-400 via-orange-400 via-rose-400 to-purple-500 shadow" onclick="document.getElementById('avatarInput').click()">
+                <img id="avatarImg" src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=150&q=80" class="w-11 h-11 rounded-full object-cover bg-white border-2 border-white">
+                <div class="absolute inset-0 rounded-full bg-black/40 text-white text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                    <i class="fa-solid fa-camera"></i>
                 </div>
             </div>
-
-            <!-- CENTER: AVATAR UPLOAD -->
-            <div class="flex items-center gap-2.5 mx-auto">
-                <div class="relative group cursor-pointer p-0.5 rounded-full bg-gradient-to-tr from-sky-400 via-amber-400 via-orange-400 via-rose-400 to-purple-500 shadow" onclick="document.getElementById('hubAvatarInput').click()" title="Đổi ảnh đại diện Hub">
-                    <img id="hubAvatarImg" src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=150&q=80" class="w-11 h-11 rounded-full object-cover bg-white border-2 border-white">
-                    <div class="absolute inset-0 rounded-full bg-black/40 text-white text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
-                        <i class="fa-solid fa-camera"></i>
-                    </div>
-                </div>
-                <input type="file" id="hubAvatarInput" class="hidden" onchange="handleAvatarUpload(event)">
-                <div onclick="switchTab('market')" class="cursor-pointer">
-                    <span class="font-black text-sm sm:text-base bg-gradient-to-r from-sky-600 via-amber-500 via-orange-500 to-purple-600 bg-clip-text text-transparent block leading-tight">
-                        PiNexus Marketplace
-                    </span>
-                    <span class="text-[10px] text-slate-500 font-semibold block">Giá 5–9 Pi • Chuyển Ví Trực Tiếp</span>
-                </div>
+            <input type="file" id="avatarInput" class="hidden" onchange="updateAvatar(event)">
+            <div onclick="switchTab('shop')" class="cursor-pointer">
+                <span class="font-black text-sm sm:text-base bg-gradient-to-r from-sky-600 via-amber-500 via-orange-500 to-purple-600 bg-clip-text text-transparent block leading-tight">
+                    PiAutoPay Market
+                </span>
+                <span class="text-[10px] text-slate-500 font-semibold block">Ví Nhận Của Bạn + Ví Trả Của Khách</span>
             </div>
+        </div>
 
-            <!-- RIGHT: NETWORK SWITCHER (MAINNET / TESTNET) & BALANCE -->
-            <div class="flex items-center gap-2">
-                <div class="bg-slate-100 p-1 rounded-full border border-slate-200 flex items-center text-[11px] font-extrabold">
-                    <button id="btnNetMainnet" onclick="setNetworkMode('mainnet')" class="px-2.5 py-1 rounded-full bg-emerald-600 text-white shadow transition">
-                        Mainnet
-                    </button>
-                    <button id="btnNetTestnet" onclick="setNetworkMode('testnet')" class="px-2.5 py-1 rounded-full text-slate-600 hover:text-slate-900 transition">
-                        Testnet
-                    </button>
-                </div>
-                <button onclick="switchTab('wallet')" class="hidden sm:flex items-center gap-2 bg-white border border-slate-200 hover:border-purple-400 px-3 py-1.5 rounded-full text-xs shadow-sm transition">
-                    <span id="netDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span id="topBalanceText" class="font-extrabold text-slate-800">1,250.00 Pi</span>
-                </button>
-            </div>
+        <!-- NETWORK TOGGLE -->
+        <div class="bg-slate-100 p-1 rounded-full border border-slate-200 flex items-center text-[11px] font-extrabold shrink-0">
+            <button id="btnMainnet" onclick="setNet('mainnet')" class="px-2.5 py-1 rounded-full bg-emerald-600 text-white shadow transition">Mainnet</button>
+            <button id="btnTestnet" onclick="setNet('testnet')" class="px-2.5 py-1 rounded-full text-slate-600 hover:text-slate-900 transition">Testnet</button>
         </div>
     </header>
 
-    <!-- SLIDE-OVER DIRECTORY DRAWER -->
-    <div id="drawerBackdrop" onclick="toggleDrawer()" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 hidden"></div>
-    <aside id="sideDrawer" class="fixed top-0 left-0 bottom-0 w-80 bg-white border-r border-slate-200 z-50 transform -translate-x-full transition-transform duration-300 flex flex-col shadow-2xl">
+    <!-- SIDEBAR DRAWER -->
+    <div id="drawerBg" onclick="toggleDrawer()" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 hidden"></div>
+    <aside id="drawerPanel" class="fixed top-0 left-0 bottom-0 w-80 bg-white border-r border-slate-200 z-50 transform -translate-x-full transition-transform duration-300 flex flex-col shadow-2xl">
         <div class="p-4 bg-gradient-to-r from-sky-100 via-amber-100 to-purple-100 border-b border-slate-200 flex items-center justify-between">
-            <div>
-                <h3 class="font-black text-slate-900 text-base"><i class="fa-solid fa-compass text-purple-600 mr-1.5"></i>Điều Hướng Toàn Hệ Thống</h3>
-                <p class="text-[11px] text-slate-600">Danh mục, ví Mainnet/Testnet & lịch sử</p>
-            </div>
+            <h3 class="font-black text-slate-900 text-base"><i class="fa-solid fa-folder-tree text-purple-600 mr-2"></i>Danh Mục & Cấu Hình</h3>
             <button onclick="toggleDrawer()" class="text-slate-500 hover:text-slate-800"><i class="fa-solid fa-xmark text-lg"></i></button>
         </div>
-        <div class="p-4 overflow-y-auto flex-1 space-y-5 text-sm">
+        <div class="p-4 overflow-y-auto flex-1 space-y-4 text-sm">
             <div class="space-y-1">
-                <div class="text-[11px] font-extrabold uppercase text-slate-400 px-2">7 Danh Mục Cốt Lõi</div>
-                <button onclick="selectCategory('all'); toggleDrawer();" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-sky-50 text-slate-700 font-semibold transition">
+                <button onclick="filterCat('all'); toggleDrawer();" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-sky-50 text-slate-700 font-semibold">
                     <span><i class="fa-solid fa-layer-group w-6 text-sky-600"></i>Tất cả sản phẩm</span>
-                    <span id="drawerCountAll" class="text-xs bg-sky-100 text-sky-700 px-2.5 py-0.5 rounded-full font-bold">0</span>
+                    <span id="badgeAllCount" class="text-xs bg-sky-100 text-sky-700 px-2.5 py-0.5 rounded-full font-bold">0</span>
                 </button>
-                <button onclick="selectCategory('Xe Cộ'); toggleDrawer();" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-amber-50 text-slate-700 font-semibold transition">
+                <button onclick="filterCat('Xe Cộ'); toggleDrawer();" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-amber-50 text-slate-700 font-semibold">
                     <span><i class="fa-solid fa-car w-6 text-amber-500"></i>Xe Cộ & Siêu Xe</span>
                 </button>
-                <button onclick="selectCategory('Bất Động Sản'); toggleDrawer();" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-sky-50 text-slate-700 font-semibold transition">
-                    <span><i class="fa-solid fa-house-chimney w-6 text-sky-500"></i>Nhà Cửa & BĐS</span>
+                <button onclick="filterCat('Bất Động Sản'); toggleDrawer();" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-sky-50 text-slate-700 font-semibold">
+                    <span><i class="fa-solid fa-house-chimney w-6 text-sky-500"></i>Bất Động Sản</span>
                 </button>
-                <button onclick="selectCategory('Đồ Cổ & Đá Quý'); toggleDrawer();" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-purple-50 text-slate-700 font-semibold transition">
+                <button onclick="filterCat('Đồ Cổ & Đá Quý'); toggleDrawer();" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-purple-50 text-slate-700 font-semibold">
                     <span><i class="fa-solid fa-gem w-6 text-purple-500"></i>Đồ Cổ & Đá Quý</span>
                 </button>
-                <button onclick="selectCategory('Nông Sản & Hàng Sỉ'); toggleDrawer();" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-emerald-50 text-slate-700 font-semibold transition">
+                <button onclick="filterCat('Nông Sản & Hàng Sỉ'); toggleDrawer();" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-emerald-50 text-slate-700 font-semibold">
                     <span><i class="fa-solid fa-wheat-awn w-6 text-emerald-500"></i>Nông Sản & Hàng Sỉ</span>
                 </button>
-                <button onclick="selectCategory('Chợ Tạp Hóa'); toggleDrawer();" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-orange-50 text-slate-700 font-semibold transition">
-                    <span><i class="fa-solid fa-store w-6 text-orange-500"></i>Chợ Tạp Hóa & Tiêu Dùng</span>
+                <button onclick="filterCat('Chợ Tạp Hóa'); toggleDrawer();" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-orange-50 text-slate-700 font-semibold">
+                    <span><i class="fa-solid fa-store w-6 text-orange-500"></i>Chợ Tạp Hóa</span>
                 </button>
-                <button onclick="selectCategory('Dịch Vụ & Việc Làm'); toggleDrawer();" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-rose-50 text-slate-700 font-semibold transition">
-                    <span><i class="fa-solid fa-briefcase w-6 text-rose-500"></i>Dịch Vụ & Lao Động</span>
+                <button onclick="filterCat('Dịch Vụ & Việc Làm'); toggleDrawer();" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-rose-50 text-slate-700 font-semibold">
+                    <span><i class="fa-solid fa-briefcase w-6 text-rose-500"></i>Dịch Vụ</span>
                 </button>
-                <button onclick="selectCategory('Hệ Sinh Thái Pi'); toggleDrawer();" class="w-full flex flex-col p-2.5 rounded-xl hover:bg-amber-50 text-slate-700 font-semibold transition text-left">
+                <button onclick="filterCat('Hệ Sinh Thái Pi'); toggleDrawer();" class="w-full flex flex-col p-2.5 rounded-xl hover:bg-amber-50 text-slate-700 font-semibold text-left">
                     <span class="flex items-center"><i class="fa-solid fa-coins w-6 text-amber-500"></i>Hệ Sinh Thái Pi</span>
                     <span class="text-[11px] text-sky-600 break-all pl-6 mt-0.5">https://nguyenngocbao019-tech.github.io/HTTP-.1.11x418/</span>
                 </button>
             </div>
             <div class="border-t border-slate-200 pt-4 space-y-1.5">
-                <div class="text-[11px] font-extrabold uppercase text-slate-400 px-2">Chức Năng Nâng Cao</div>
-                <button onclick="switchTab('wallet'); toggleDrawer();" class="w-full text-left p-2.5 rounded-xl hover:bg-slate-100 text-slate-700 font-semibold"><i class="fa-solid fa-wallet w-6 text-emerald-600"></i>Ví Mainnet & Testnet</button>
+                <button onclick="switchTab('wallet'); toggleDrawer();" class="w-full text-left p-2.5 rounded-xl hover:bg-slate-100 text-slate-700 font-semibold"><i class="fa-solid fa-wallet w-6 text-emerald-600"></i>Ví Nhận Của Tôi (Mainnet/Testnet)</button>
                 <button onclick="switchTab('orders'); toggleDrawer();" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-100 text-slate-700 font-semibold">
-                    <span><i class="fa-solid fa-receipt w-6 text-purple-600"></i>Đơn Hàng & Chuyển Ví</span>
-                    <span id="drawerCountOrders" class="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full font-bold">0</span>
+                    <span><i class="fa-solid fa-receipt w-6 text-purple-600"></i>Lịch Sử Chuyển Ví Thanh Toán</span>
+                    <span id="badgeOrderCount" class="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full font-bold">0</span>
                 </button>
-                <button onclick="switchTab('stats'); toggleDrawer();" class="w-full text-left p-2.5 rounded-xl hover:bg-slate-100 text-slate-700 font-semibold"><i class="fa-solid fa-chart-pie w-6 text-orange-500"></i>Thống Kê & Danh Sách Yêu Thích</button>
             </div>
         </div>
     </aside>
 
-    <!-- MAIN CONTENT CONTAINER -->
+    <!-- MAIN -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 space-y-6">
 
-        <!-- HERO BANNER WITH LIVE NETWORK & PRICE GUARD -->
-        <section class="glass-card border border-slate-200/90 rounded-3xl p-5 sm:p-7 shadow-sm relative overflow-hidden">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <div class="space-y-3 max-w-2xl">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span id="heroNetBadge" class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold px-3 py-1 rounded-full">
-                            <i class="fa-solid fa-circle-nodes"></i> Đang kết nối: Pi Mainnet
+        <!-- BANNER GIẢI THÍCH LUỒNG CHUYỂN VÍ NGƯỜI MUA -->
+        <section class="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-2 max-w-2xl">
+                    <div class="flex flex-wrap gap-2">
+                        <span id="netStatusChip" class="bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold px-3 py-1 rounded-full">
+                            <i class="fa-solid fa-circle-nodes mr-1"></i>Mạng hiện tại: PI MAINNET
                         </span>
-                        <span class="inline-flex items-center gap-1.5 bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold px-3 py-1 rounded-full">
-                            <i class="fa-solid fa-coins"></i> Khung Giá: 5 Pi – 9 Pi
-                        </span>
-                        <span class="inline-flex items-center gap-1.5 bg-purple-100 text-purple-800 border border-purple-200 text-xs font-extrabold px-3 py-1 rounded-full">
-                            <i class="fa-solid fa-arrow-up-right-from-square"></i> Chuyển Hướng Ví Pi Trực Tiếp
+                        <span class="bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold px-3 py-1 rounded-full">
+                            <i class="fa-solid fa-coins mr-1"></i>Giá thuần Pi: 5 Pi – 9 Pi
                         </span>
                     </div>
-                    <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                        Giao Dịch Thuần Pi — Chuyển Hướng Ví <span class="text-purple-600">Mainnet</span> & <span class="text-sky-600">Testnet</span>
+                    <h1 class="text-xl sm:text-2xl font-black text-slate-900">
+                        Người Bán Dán Ví Sẵn — Người Mua Bấm Mua Tự Chuyển Về Ví Họ Trả Pi
                     </h1>
-                    <p class="text-slate-600 text-sm">
-                        Mọi sản phẩm niêm yết từ <strong>5 Pi đến 9 Pi</strong>. Khi mua, bạn có thể chọn chuyển hướng ngay sang ví <strong>Pi Mainnet</strong> hoặc <strong>Pi Testnet</strong> (Pi Browser / Deep Link) để ký giao dịch thực tế.
+                    <p class="text-xs sm:text-sm text-slate-600">
+                        Bạn dán địa chỉ ví nhận của bạn ở mục <strong>Ví Nhận Của Tôi</strong>. Khi người mua chọn mua, ứng dụng tự mở <strong>Pi SDK</strong> (nếu trong Pi Browser) hoặc <strong>chuyển hướng sang ví Pi của họ</strong> kèm số Pi (5–9 Pi) và ví đích của bạn.
                     </p>
                 </div>
 
-                <!-- QUICK WALLET BRIDGE BOX -->
-                <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs lg:w-80 space-y-2.5 shrink-0">
+                <!-- VÍ NHẬN MẶC ĐỊNH CỦA BẠN -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 lg:w-80 space-y-2 shrink-0">
                     <div class="flex items-center justify-between text-xs">
-                        <span class="font-bold text-slate-500 uppercase">Ví Đang Chọn</span>
-                        <span id="heroNetLabel" class="font-extrabold text-emerald-600 uppercase">MAINNET</span>
+                        <span class="font-bold text-slate-500 uppercase">Ví nhận của bạn</span>
+                        <button onclick="switchTab('wallet')" class="text-purple-600 font-extrabold hover:underline">Đổi ví</button>
                     </div>
-                    <div id="heroActiveWalletAddr" class="font-mono text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 truncate">
-                        GBMAINNET71B890X9920184A2
+                    <div id="bannerReceiverWallet" class="font-mono text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-800 truncate font-bold">
+                        GBMAINNET_CHU_DU_AN_71B884A2
                     </div>
-                    <div class="flex items-center justify-between pt-1">
-                        <span class="text-xs text-slate-500">Số dư khả dụng:</span>
-                        <span id="heroBalanceVal" class="font-black text-base text-slate-900">1,250.00 Pi</span>
+                    <div class="text-[11px] text-slate-500">
+                        Người mua thanh toán sẽ gửi Pi về địa chỉ này.
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- TAB 1: MARKETPLACE -->
-        <section id="tab-market" class="space-y-6">
-            <!-- FILTER & SEARCH TOOLBAR -->
+        <!-- TAB 1: SHOP -->
+        <section id="tab-shop" class="space-y-5">
+            <!-- FILTER BAR -->
             <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-3">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-                    <div class="relative lg:col-span-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <div class="relative">
                         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
-                        <input id="searchBox" type="text" oninput="renderMarket()" placeholder="Tìm kiếm xe, BĐS, đồ cổ, khu vực..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-purple-500">
+                        <input id="qInput" type="text" oninput="renderShop()" placeholder="Tìm sản phẩm, màu sắc, khu vực..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-purple-500">
                     </div>
-                    <select id="filterColor" onchange="renderMarket()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 font-medium focus:outline-none focus:border-purple-500">
+                    <select id="cSelect" onchange="renderShop()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium focus:outline-none focus:border-purple-500">
                         <option value="all">Mọi màu sắc</option>
                         <option value="Đỏ">Màu Đỏ</option>
                         <option value="Xanh">Màu Xanh</option>
@@ -175,174 +157,120 @@
                         <option value="Trắng">Màu Trắng</option>
                         <option value="Đen">Màu Đen</option>
                     </select>
-                    <select id="filterPrice" onchange="renderMarket()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-emerald-700 font-bold focus:outline-none focus:border-purple-500">
-                        <option value="all">Giá Pi (5 – 9 Pi)</option>
+                    <select id="pSelect" onchange="renderShop()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold text-emerald-700 focus:outline-none focus:border-purple-500">
+                        <option value="all">Tất cả mức giá (5–9 Pi)</option>
                         <option value="5">5 Pi</option>
                         <option value="6">6 Pi</option>
                         <option value="7">7 Pi</option>
                         <option value="8">8 Pi</option>
                         <option value="9">9 Pi</option>
                     </select>
-                    <select id="sortMarket" onchange="renderMarket()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 font-medium focus:outline-none focus:border-purple-500">
-                        <option value="new">Mới nhất</option>
+                    <select id="sSelect" onchange="renderShop()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium focus:outline-none focus:border-purple-500">
+                        <option value="new">Mới đăng trước</option>
                         <option value="asc">Giá Pi: Thấp → Cao</option>
                         <option value="desc">Giá Pi: Cao → Thấp</option>
                     </select>
                 </div>
 
-                <!-- QUICK COLOR & FAVORITE TOGGLE ROW -->
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="text-[11px] font-bold text-slate-400 mr-1">Màu nhanh:</span>
-                        <button onclick="setQuickColor('all')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Tất cả</button>
-                        <button onclick="setQuickColor('Đỏ')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 hover:bg-rose-200">● Đỏ</button>
-                        <button onclick="setQuickColor('Xanh')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700 hover:bg-sky-200">● Xanh</button>
-                        <button onclick="setQuickColor('Vàng')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 hover:bg-amber-200">● Vàng</button>
-                        <button onclick="setQuickColor('Cam')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700 hover:bg-orange-200">● Cam</button>
-                        <button onclick="setQuickColor('Tím')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-100 text-purple-700 hover:bg-purple-200">● Tím</button>
-                        <button onclick="setQuickColor('Trắng')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200">○ Trắng</button>
-                        <button onclick="setQuickColor('Đen')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-white hover:bg-slate-700">● Đen</button>
-                    </div>
-                    <button id="btnOnlyFav" onclick="toggleOnlyFavorites()" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition">
-                        <i class="fa-solid fa-heart mr-1"></i>Yêu thích (<span id="favCountLabel">0</span>)
-                    </button>
+                <!-- QUICK COLOR PILLS -->
+                <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+                    <span class="text-[11px] font-bold text-slate-400 mr-1">Màu sắc:</span>
+                    <button onclick="quickColor('all')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Tất cả</button>
+                    <button onclick="quickColor('Đỏ')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 hover:bg-rose-200">● Đỏ</button>
+                    <button onclick="quickColor('Xanh')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700 hover:bg-sky-200">● Xanh</button>
+                    <button onclick="quickColor('Vàng')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 hover:bg-amber-200">● Vàng</button>
+                    <button onclick="quickColor('Cam')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700 hover:bg-orange-200">● Cam</button>
+                    <button onclick="quickColor('Tím')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-100 text-purple-700 hover:bg-purple-200">● Tím</button>
+                    <button onclick="quickColor('Trắng')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200">○ Trắng</button>
+                    <button onclick="quickColor('Đen')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-white hover:bg-slate-700">● Đen</button>
                 </div>
             </div>
 
-            <!-- CATEGORY PILLS -->
+            <!-- CATEGORY TABS -->
             <div class="flex items-center gap-2 overflow-x-auto pb-1">
-                <button onclick="selectCategory('all')" data-cat="all" class="cat-pill px-4 py-2 rounded-2xl text-xs font-extrabold bg-purple-600 text-white shadow-sm whitespace-nowrap transition">Tất cả</button>
-                <button onclick="selectCategory('Xe Cộ')" data-cat="Xe Cộ" class="cat-pill px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-amber-400 whitespace-nowrap transition">🚗 Xe Cộ</button>
-                <button onclick="selectCategory('Bất Động Sản')" data-cat="Bất Động Sản" class="cat-pill px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-sky-400 whitespace-nowrap transition">🏠 Bất Động Sản</button>
-                <button onclick="selectCategory('Đồ Cổ & Đá Quý')" data-cat="Đồ Cổ & Đá Quý" class="cat-pill px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-purple-400 whitespace-nowrap transition">💎 Đồ Cổ & Đá Quý</button>
-                <button onclick="selectCategory('Nông Sản & Hàng Sỉ')" data-cat="Nông Sản & Hàng Sỉ" class="cat-pill px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-emerald-400 whitespace-nowrap transition">🌾 Nông Sản Sỉ</button>
-                <button onclick="selectCategory('Chợ Tạp Hóa')" data-cat="Chợ Tạp Hóa" class="cat-pill px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-orange-400 whitespace-nowrap transition">🛒 Chợ Tạp Hóa</button>
-                <button onclick="selectCategory('Dịch Vụ & Việc Làm')" data-cat="Dịch Vụ & Việc Làm" class="cat-pill px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-rose-400 whitespace-nowrap transition">💼 Dịch Vụ</button>
-                <button onclick="selectCategory('Hệ Sinh Thái Pi')" data-cat="Hệ Sinh Thái Pi" class="cat-pill px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-amber-500 whitespace-nowrap transition">🪙 Hệ Sinh Thái Pi</button>
+                <button onclick="filterCat('all')" data-c="all" class="c-pill px-4 py-2 rounded-2xl text-xs font-extrabold bg-purple-600 text-white shadow-xs whitespace-nowrap">Tất cả</button>
+                <button onclick="filterCat('Xe Cộ')" data-c="Xe Cộ" class="c-pill px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-amber-400 whitespace-nowrap">🚗 Xe Cộ</button>
+                <button onclick="filterCat('Bất Động Sản')" data-c="Bất Động Sản" class="c-pill px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-sky-400 whitespace-nowrap">🏠 Bất Động Sản</button>
+                <button onclick="filterCat('Đồ Cổ & Đá Quý')" data-c="Đồ Cổ & Đá Quý" class="c-pill px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-purple-400 whitespace-nowrap">💎 Đồ Cổ & Đá Quý</button>
+                <button onclick="filterCat('Nông Sản & Hàng Sỉ')" data-c="Nông Sản & Hàng Sỉ" class="c-pill px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-emerald-400 whitespace-nowrap">🌾 Nông Sản Sỉ</button>
+                <button onclick="filterCat('Chợ Tạp Hóa')" data-c="Chợ Tạp Hóa" class="c-pill px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-orange-400 whitespace-nowrap">🛒 Chợ Tạp Hóa</button>
+                <button onclick="filterCat('Dịch Vụ & Việc Làm')" data-c="Dịch Vụ & Việc Làm" class="c-pill px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-rose-400 whitespace-nowrap">💼 Dịch Vụ</button>
+                <button onclick="filterCat('Hệ Sinh Thái Pi')" data-c="Hệ Sinh Thái Pi" class="c-pill px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-amber-500 whitespace-nowrap">🪙 Hệ Sinh Thái Pi</button>
             </div>
 
-            <!-- MARKET HEADER -->
             <div class="flex items-center justify-between">
-                <h2 id="marketHeading" class="text-lg font-black text-slate-900"><i class="fa-solid fa-fire text-orange-500 mr-2"></i>Sản Phẩm Đang Mở Bán (5 – 9 Pi)</h2>
-                <span id="marketCountText" class="text-xs font-mono text-slate-500">0 mục</span>
+                <h2 id="shopTitle" class="text-lg font-black text-slate-900"><i class="fa-solid fa-store text-emerald-600 mr-2"></i>Danh Sách Sản Phẩm Thuần Pi (5 – 9 Pi)</h2>
+                <span id="shopCount" class="text-xs font-mono text-slate-500">0 mục</span>
             </div>
 
-            <!-- PRODUCT GRID -->
-            <div id="marketGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+            <div id="shopGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
         </section>
 
         <!-- TAB 2: MY LISTINGS -->
         <section id="tab-listings" class="space-y-5 hidden">
-            <div class="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
                 <div>
-                    <h2 class="text-xl font-black text-slate-900"><i class="fa-solid fa-boxes-stacked text-purple-600 mr-2"></i>Quản Lý Tin Đăng Thuần Pi</h2>
-                    <p class="text-xs sm:text-sm text-slate-500">Chỉnh sửa, xóa hoặc đăng thêm sản phẩm mới (giá bắt buộc từ 5 Pi đến 9 Pi).</p>
+                    <h2 class="text-xl font-black text-slate-900"><i class="fa-solid fa-boxes-stacked text-purple-600 mr-2"></i>Quản Lý Tin Đăng (5 Pi – 9 Pi)</h2>
+                    <p class="text-xs sm:text-sm text-slate-500">Đăng sản phẩm mới, chỉnh sửa giá Pi (5–9 Pi) hoặc xóa bài.</p>
                 </div>
-                <button onclick="openPostModal()" class="bg-gradient-to-r from-purple-600 to-sky-600 hover:opacity-95 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-md transition">
-                    <i class="fa-solid fa-plus mr-1.5"></i>Đăng Tin Mới (5–9 Pi)
+                <button onclick="openPostModal()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow transition">
+                    <i class="fa-solid fa-plus mr-1.5"></i>Đăng Tin Mới
                 </button>
             </div>
             <div id="myListingsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </section>
 
-        <!-- TAB 3: ORDERS & WALLET REDIRECT LOGS -->
-        <section id="tab-orders" class="space-y-5 hidden">
-            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-xl font-black text-slate-900"><i class="fa-solid fa-receipt text-sky-600 mr-2"></i>Đơn Hàng & Lịch Sử Chuyển Ví Pi</h2>
-                        <p class="text-xs sm:text-sm text-slate-500">Theo dõi các giao dịch đã chuyển hướng sang ví Pi Mainnet hoặc Testnet.</p>
-                    </div>
-                    <span id="ordersBadgeCount" class="text-xs font-extrabold bg-purple-100 text-purple-700 px-3 py-1 rounded-full">0 giao dịch</span>
-                </div>
-                <div id="ordersContainer" class="space-y-3"></div>
-            </div>
-        </section>
-
-        <!-- TAB 4: WALLET MAINNET & TESTNET -->
+        <!-- TAB 3: WALLET RECEIVER CONFIG -->
         <section id="tab-wallet" class="space-y-5 hidden">
-            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-6">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h2 class="text-xl font-black text-slate-900"><i class="fa-solid fa-wallet text-emerald-600 mr-2"></i>Ví Pi Mainnet & Pi Testnet</h2>
-                        <p class="text-xs sm:text-sm text-slate-500">Cấu hình địa chỉ ví riêng cho từng mạng và chuyển hướng giao dịch linh hoạt.</p>
-                    </div>
-                    <div class="flex gap-2">
-                        <button onclick="setNetworkMode('mainnet')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">Dùng Mainnet</button>
-                        <button onclick="setNetworkMode('testnet')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100">Dùng Testnet</button>
-                    </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-5">
+                <div>
+                    <h2 class="text-xl font-black text-slate-900"><i class="fa-solid fa-wallet text-emerald-600 mr-2"></i>Dán Địa Chỉ Ví Nhận Của Bạn (Mainnet & Testnet)</h2>
+                    <p class="text-xs sm:text-sm text-slate-500">Đây là địa chỉ ví mặc định trên ứng dụng của bạn để nhận Pi khi người mua bấm mua và chuyển sang ví của họ thanh toán.</p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <!-- MAINNET CARD -->
                     <div class="border-2 border-emerald-200 bg-emerald-50/40 rounded-2xl p-5 space-y-3">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-black uppercase text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">Pi Mainnet</span>
-                            <span id="walletMainnetBal" class="font-black text-lg text-slate-900">1,250.00 Pi</span>
+                            <span class="text-xs font-black uppercase text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full">Ví Nhận Pi Mainnet</span>
+                            <button onclick="setNet('mainnet')" class="text-xs font-bold text-emerald-700 underline">Chọn mạng này</button>
                         </div>
-                        <div class="font-mono text-xs bg-white border border-emerald-200 rounded-xl p-3 text-slate-800 break-all" id="walletMainnetAddrDisplay">
-                            GBMAINNET71B890X9920184A2
-                        </div>
-                        <div class="flex flex-wrap gap-2">
-                            <button onclick="editWalletAddress('mainnet')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500">Đổi ví Mainnet</button>
-                            <button onclick="topUpPi('mainnet', 50)" class="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-700 text-xs font-bold hover:bg-emerald-50">+50 Pi Demo</button>
-                            <button onclick="launchPiWalletRedirect('mainnet', 5, 'Nạp / Kiểm tra ví Mainnet')" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Mở Ví Mainnet</button>
-                        </div>
+                        <input id="cfgMainnetAddr" type="text" class="w-full bg-white border border-emerald-300 rounded-xl px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:outline-none focus:border-emerald-600" placeholder="Dán địa chỉ ví Pi Mainnet của bạn...">
+                        <button onclick="saveReceiverWallets()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow transition">
+                            <i class="fa-solid fa-floppy-disk mr-1.5"></i>Lưu Ví Mainnet
+                        </button>
                     </div>
 
-                    <!-- TESTNET CARD -->
                     <div class="border-2 border-sky-200 bg-sky-50/40 rounded-2xl p-5 space-y-3">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-black uppercase text-sky-700 bg-sky-100 px-2.5 py-1 rounded-full">Pi Testnet</span>
-                            <span id="walletTestnetBal" class="font-black text-lg text-slate-900">500.00 Pi</span>
+                            <span class="text-xs font-black uppercase text-sky-800 bg-sky-100 px-2.5 py-1 rounded-full">Ví Nhận Pi Testnet</span>
+                            <button onclick="setNet('testnet')" class="text-xs font-bold text-sky-700 underline">Chọn mạng này</button>
                         </div>
-                        <div class="font-mono text-xs bg-white border border-sky-200 rounded-xl p-3 text-slate-800 break-all" id="walletTestnetAddrDisplay">
-                            GBTESTNET99A120M4450112C4
-                        </div>
-                        <div class="flex flex-wrap gap-2">
-                            <button onclick="editWalletAddress('testnet')" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-500">Đổi ví Testnet</button>
-                            <button onclick="topUpPi('testnet', 50)" class="px-3 py-1.5 rounded-xl bg-white border border-sky-300 text-sky-700 text-xs font-bold hover:bg-sky-50">+50 Pi Test</button>
-                            <button onclick="launchPiWalletRedirect('testnet', 5, 'Kiểm tra giao dịch Testnet')" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Mở Ví Testnet</button>
-                        </div>
+                        <input id="cfgTestnetAddr" type="text" class="w-full bg-white border border-sky-300 rounded-xl px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:outline-none focus:border-sky-600" placeholder="Dán địa chỉ ví Pi Testnet của bạn...">
+                        <button onclick="saveReceiverWallets()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow transition">
+                            <i class="fa-solid fa-floppy-disk mr-1.5"></i>Lưu Ví Testnet
+                        </button>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- TAB 5: STATS & QUICK INSIGHTS -->
-        <section id="tab-stats" class="space-y-5 hidden">
-            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-5">
-                <h2 class="text-xl font-black text-slate-900"><i class="fa-solid fa-chart-pie text-orange-500 mr-2"></i>Tổng Quan Hệ Thống Thuần Pi</h2>
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4">
-                        <div class="text-xs font-bold text-sky-700">Tổng Tin Đăng</div>
-                        <div id="statTotalProducts" class="text-2xl font-black text-slate-900 mt-1">0</div>
-                    </div>
-                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
-                        <div class="text-xs font-bold text-emerald-700">Khung Giá Áp Dụng</div>
-                        <div class="text-2xl font-black text-slate-900 mt-1">5 – 9 Pi</div>
-                    </div>
-                    <div class="bg-purple-50 border border-purple-200 rounded-2xl p-4">
-                        <div class="text-xs font-bold text-purple-700">Giao Dịch Đã Tạo</div>
-                        <div id="statTotalOrders" class="text-2xl font-black text-slate-900 mt-1">0</div>
-                    </div>
-                    <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4">
-                        <div class="text-xs font-bold text-rose-700">Mục Yêu Thích</div>
-                        <div id="statTotalFavs" class="text-2xl font-black text-slate-900 mt-1">0</div>
-                    </div>
-                </div>
+        <!-- TAB 4: ORDERS / REDIRECT HISTORY -->
+        <section id="tab-orders" class="space-y-5 hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+                <h2 class="text-xl font-black text-slate-900"><i class="fa-solid fa-receipt text-purple-600 mr-2"></i>Lịch Sử Chuyển Ví Thanh Toán Của Người Mua</h2>
+                <div id="ordersList" class="space-y-3"></div>
             </div>
         </section>
 
     </main>
 
-    <!-- BOTTOM NAVIGATION BAR -->
+    <!-- BOTTOM NAV -->
     <nav class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2 z-40 flex items-center justify-around shadow-lg">
-        <button onclick="switchTab('market')" id="bnav-market" class="bnav flex flex-col items-center text-purple-600 transition">
+        <button onclick="switchTab('shop')" id="nav-shop" class="b-nav flex flex-col items-center text-purple-600 transition">
             <i class="fa-solid fa-store text-lg"></i>
             <span class="text-[10px] mt-1 font-bold">Chợ Pi</span>
         </button>
-        <button onclick="switchTab('listings')" id="bnav-listings" class="bnav flex flex-col items-center text-slate-400 hover:text-slate-700 transition">
+        <button onclick="switchTab('listings')" id="nav-listings" class="b-nav flex flex-col items-center text-slate-400 hover:text-slate-700 transition">
             <i class="fa-solid fa-boxes-stacked text-lg"></i>
             <span class="text-[10px] mt-1 font-bold">Tin Đăng</span>
         </button>
@@ -354,62 +282,55 @@
             <span class="absolute -bottom-5 left-1/2 -translate-x-1/2 text-[10px] font-extrabold text-purple-700 whitespace-nowrap">Đăng bài</span>
         </div>
 
-        <button onclick="switchTab('orders')" id="bnav-orders" class="bnav flex flex-col items-center text-slate-400 hover:text-slate-700 transition">
+        <button onclick="switchTab('orders')" id="nav-orders" class="b-nav flex flex-col items-center text-slate-400 hover:text-slate-700 transition">
             <i class="fa-solid fa-receipt text-lg"></i>
-            <span class="text-[10px] mt-1 font-bold">Đơn Ví</span>
+            <span class="text-[10px] mt-1 font-bold">Lịch Sử</span>
         </button>
-        <button onclick="switchTab('wallet')" id="bnav-wallet" class="bnav flex flex-col items-center text-slate-400 hover:text-slate-700 transition">
+        <button onclick="switchTab('wallet')" id="nav-wallet" class="b-nav flex flex-col items-center text-slate-400 hover:text-slate-700 transition">
             <i class="fa-solid fa-wallet text-lg"></i>
-            <span class="text-[10px] mt-1 font-bold">Ví Pi</span>
+            <span class="text-[10px] mt-1 font-bold">Ví Nhận</span>
         </button>
     </nav>
 
-    <!-- MODAL: BUY & REDIRECT TO PI MAINNET / TESTNET WALLET -->
-    <div id="checkoutModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+    <!-- MODAL: BUYER WALLET REDIRECT MODAL -->
+    <div id="payModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white border border-slate-200 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl my-8">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="font-black text-lg text-slate-900"><i class="fa-solid fa-paper-plane text-purple-600 mr-2"></i>Thanh Toán & Chuyển Hướng Ví Pi</h3>
-                <button onclick="closeCheckoutModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-xl"></i></button>
+                <h3 class="font-black text-lg text-slate-900"><i class="fa-solid fa-paper-plane text-emerald-600 mr-2"></i>Chuyển Về Ví Người Mua Thanh Toán</h3>
+                <button onclick="closePayModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-xl"></i></button>
             </div>
 
             <div class="flex gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">
-                <img id="coImg" src="" class="w-20 h-20 rounded-xl object-cover shrink-0 bg-slate-200">
+                <img id="payImg" src="" class="w-20 h-20 rounded-xl object-cover bg-slate-200 shrink-0">
                 <div class="min-w-0 flex-1">
-                    <span id="coCat" class="text-[10px] font-bold uppercase text-purple-600">Danh mục</span>
-                    <h4 id="coTitle" class="font-extrabold text-sm text-slate-900 truncate"></h4>
-                    <p id="coLoc" class="text-xs text-slate-500 mt-0.5"></p>
-                    <p id="coPrice" class="font-black text-base text-emerald-600 mt-1"></p>
+                    <div id="payTitle" class="font-extrabold text-sm text-slate-900 truncate"></div>
+                    <div id="payLoc" class="text-xs text-slate-500 mt-0.5"></div>
+                    <div id="payAmount" class="font-black text-base text-emerald-600 mt-1"></div>
                 </div>
             </div>
 
             <div class="space-y-2">
-                <label class="block text-xs font-extrabold uppercase text-slate-500">1. Chọn Mạng Ví Pi Để Chuyển Hướng</label>
+                <label class="block text-xs font-extrabold uppercase text-slate-500">Chọn Mạng Ví Người Mua Sẽ Mở</label>
                 <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" id="coPickMainnet" onclick="setCheckoutNetwork('mainnet')" class="p-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-left transition">
-                        <div class="font-black text-xs text-emerald-800"><i class="fa-solid fa-shield-halved mr-1"></i>Pi Mainnet</div>
-                        <div class="text-[11px] text-emerald-700 mt-0.5">Giao dịch mạng chính</div>
+                    <button type="button" id="pickMain" onclick="choosePayNet('mainnet')" class="p-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-left">
+                        <div class="font-black text-xs text-emerald-800">Ví Pi Mainnet</div>
+                        <div class="text-[11px] text-emerald-700">Mạng chính</div>
                     </button>
-                    <button type="button" id="coPickTestnet" onclick="setCheckoutNetwork('testnet')" class="p-3 rounded-2xl border-2 border-slate-200 bg-white text-left transition">
-                        <div class="font-black text-xs text-slate-800"><i class="fa-solid fa-flask mr-1"></i>Pi Testnet</div>
-                        <div class="text-[11px] text-slate-500 mt-0.5">Giao dịch mạng thử nghiệm</div>
+                    <button type="button" id="pickTest" onclick="choosePayNet('testnet')" class="p-3 rounded-2xl border-2 border-slate-200 bg-white text-left">
+                        <div class="font-black text-xs text-slate-800">Ví Pi Testnet</div>
+                        <div class="text-[11px] text-slate-500">Mạng thử nghiệm</div>
                     </button>
                 </div>
             </div>
 
-            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-1.5">
-                <div class="flex items-center justify-between text-xs">
-                    <span class="font-bold text-slate-500">Địa chỉ ví đích:</span>
-                    <button onclick="copyText(document.getElementById('coTargetAddr').innerText)" class="text-sky-600 font-bold hover:underline"><i class="fa-regular fa-copy mr-1"></i>Sao chép</button>
-                </div>
-                <div id="coTargetAddr" class="font-mono text-xs text-slate-800 break-all font-semibold"></div>
+            <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 space-y-1">
+                <div class="text-[11px] font-bold text-amber-900">Địa chỉ ví nhận của bạn (người mua sẽ gửi Pi về đây):</div>
+                <div id="payReceiverAddr" class="font-mono text-xs font-extrabold text-slate-900 break-all"></div>
             </div>
 
-            <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
-                <button onclick="executePiOrderAndRedirect(false)" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-3 px-4 rounded-2xl text-xs transition">
-                    Ghi Nhận Đơn Tại App
-                </button>
-                <button onclick="executePiOrderAndRedirect(true)" class="flex-1 bg-gradient-to-r from-emerald-600 to-purple-600 hover:opacity-95 text-white font-extrabold py-3 px-4 rounded-2xl text-xs shadow-lg transition">
-                    <i class="fa-solid fa-arrow-up-right-from-square mr-1.5"></i>Xác Nhận & Chuyển Ví Pi
+            <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+                <button onclick="triggerBuyerWalletPayment()" class="w-full bg-gradient-to-r from-emerald-600 to-purple-600 hover:opacity-95 text-white font-extrabold py-3 px-4 rounded-2xl text-sm shadow-lg transition">
+                    <i class="fa-solid fa-arrow-up-right-from-square mr-1.5"></i>Chuyển Sang Ví Người Mua & Trả Pi Ngay
                 </button>
             </div>
         </div>
@@ -419,19 +340,19 @@
     <div id="postModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white border border-slate-200 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl my-8">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 id="postModalTitle" class="font-black text-lg text-slate-900"><i class="fa-solid fa-circle-plus text-purple-600 mr-2"></i>Đăng Bài Thuần Pi (5 – 9 Pi)</h3>
+                <h3 id="postTitle" class="font-black text-lg text-slate-900"><i class="fa-solid fa-circle-plus text-purple-600 mr-2"></i>Đăng Bài Thuần Pi (5 – 9 Pi)</h3>
                 <button onclick="closePostModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-xl"></i></button>
             </div>
-            <form id="postForm" onsubmit="saveProductForm(event)" class="space-y-3.5 text-sm">
-                <input type="hidden" id="editProdId">
+            <form id="postForm" onsubmit="submitPost(event)" class="space-y-3 text-sm">
+                <input type="hidden" id="editId">
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Tên Sản Phẩm</label>
-                    <input id="inpName" type="text" required placeholder="VD: Porsche Taycan, Nhà Phố..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 focus:outline-none focus:border-purple-500">
+                    <input id="pName" type="text" required placeholder="VD: Ferrari 488, Nhà Phố..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-purple-500">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-1">Danh Mục</label>
-                        <select id="inpCategory" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:border-purple-500">
+                        <select id="pCat" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-purple-500">
                             <option value="Xe Cộ">Xe Cộ</option>
                             <option value="Bất Động Sản">Bất Động Sản</option>
                             <option value="Đồ Cổ & Đá Quý">Đồ Cổ & Đá Quý</option>
@@ -442,38 +363,30 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">Đơn Vị</label>
-                        <input type="text" value="Pi" readonly class="w-full bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5 text-emerald-700 font-extrabold cursor-not-allowed">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Giá Pi (5 – 9 Pi)</label>
+                        <input id="pPrice" type="number" min="5" max="9" step="0.1" required placeholder="5 - 9" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:border-purple-500">
                     </div>
                 </div>
-                <div class="grid grid-cols-3 gap-2.5">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">Giá (5 – 9 Pi)</label>
-                        <input id="inpPrice" type="number" min="5" max="9" step="0.1" required placeholder="5 - 9" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 font-bold focus:outline-none focus:border-purple-500">
-                    </div>
+                <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-1">Màu Sắc</label>
-                        <input id="inpColor" type="text" placeholder="Đỏ, Xanh..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:border-purple-500">
+                        <input id="pColor" type="text" placeholder="Đỏ, Xanh, Vàng..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-purple-500">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-1">Khu Vực</label>
-                        <input id="inpLocation" type="text" required placeholder="Cần Thơ..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:border-purple-500">
+                        <input id="pLoc" type="text" required placeholder="Cần Thơ, TP.HCM..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-purple-500">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Địa Chỉ Ví Pi Nhận Tiền</label>
-                    <input id="inpWallet" type="text" required placeholder="Địa chỉ ví Pi Mainnet hoặc Testnet..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 font-mono text-xs focus:outline-none focus:border-purple-500">
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Hình Ảnh Sản Phẩm</label>
+                    <input id="pImgFile" type="file" multiple class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-purple-50 file:text-purple-700 file:font-bold">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Ảnh Sản Phẩm (Tải lên từ thiết bị)</label>
-                    <input id="inpImages" type="file" multiple class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-purple-50 file:text-purple-700 file:font-bold">
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Mô Tả</label>
+                    <textarea id="pDesc" rows="2.5" placeholder="Mô tả chi tiết sản phẩm..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 focus:outline-none focus:border-purple-500"></textarea>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Mô Tả Chi Tiết</label>
-                    <textarea id="inpDesc" rows="2.5" placeholder="Mô tả tình trạng, tiện ích..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-900 focus:outline-none focus:border-purple-500"></textarea>
-                </div>
-                <div class="flex justify-end gap-2.5 pt-2">
-                    <button type="button" onclick="closePostModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Hủy</button>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closePostModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-semibold">Hủy</button>
                     <button type="submit" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold shadow">Lưu Tin</button>
                 </div>
             </form>
@@ -481,360 +394,413 @@
     </div>
 
     <script>
-        const KEY_PRODS = 'pinexus_v1_products';
-        const KEY_ORDERS = 'pinexus_v1_orders';
-        const KEY_WALLETS = 'pinexus_v1_wallets';
-        const KEY_FAVS = 'pinexus_v1_favs';
+        const K_PRODS = 'piautopay_prods_v1';
+        const K_ORDERS = 'piautopay_orders_v1';
+        const K_CFG = 'piautopay_cfg_v1';
 
-        const seedProducts = [
-            { id: 101, name: 'Ferrari 488 Spider V8', category: 'Xe Cộ', color: 'Đỏ', price: 9, location: 'TP. Hồ Chí Minh', wallet: 'GBMAINNET71B890X9920184A2', img: 'https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=600&q=80', desc: 'Siêu xe màu đỏ nổi bật, giao dịch thuần Pi, hỗ trợ chuyển hướng ví Mainnet/Testnet.' },
-            { id: 102, name: 'Porsche Taycan Turbo S', category: 'Xe Cộ', color: 'Xanh', price: 8.5, location: 'Cần Thơ', wallet: 'GBMAINNET71B890X9920184A2', img: 'https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=600&q=80', desc: 'Xe điện màu xanh thể thao, sạc nhanh, đầy đủ tiện ích lái thông minh.' },
-            { id: 103, name: 'Lamborghini Huracan EVO', category: 'Xe Cộ', color: 'Vàng', price: 9, location: 'Hà Nội', wallet: 'GBMAINNET71B890X9920184A2', img: 'https://images.unsplash.com/photo-1544636331-e26879cd4d9b?auto=format&fit=crop&w=600&q=80', desc: 'Siêu xe màu vàng rực rỡ, khung gầm thể thao, niêm yết 9 Pi.' },
-            { id: 104, name: 'McLaren 720S Spider', category: 'Xe Cộ', color: 'Cam', price: 8, location: 'Đà Nẵng', wallet: 'GBMAINNET71B890X9920184A2', img: 'https://images.unsplash.com/photo-1621135802920-133df287f89c?auto=format&fit=crop&w=600&q=80', desc: 'Siêu xe màu cam cá tính, cửa cánh chim, giá 8 Pi.' },
-            { id: 105, name: 'BMW M4 Competition', category: 'Xe Cộ', color: 'Tím', price: 7.5, location: 'Cần Thơ', wallet: 'GBMAINNET71B890X9920184A2', img: 'https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=600&q=80', desc: 'Xe thể thao màu tím độc đáo, ghế massage, camera 360.' },
-            { id: 106, name: 'Biệt Thự Mini Ninh Kiều', category: 'Bất Động Sản', color: 'Trắng', price: 9, location: 'Cần Thơ', wallet: 'GBMAINNET71B890X9920184A2', img: 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=600&q=80', desc: 'Nhà đẹp khu trung tâm Cần Thơ, giao dịch thuần Pi.' },
-            { id: 107, name: 'Đỉnh Đồng Cổ Sưu Tầm', category: 'Đồ Cổ & Đá Quý', color: 'Vàng', price: 6.5, location: 'Hà Nội', wallet: 'GBMAINNET71B890X9920184A2', img: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=600&q=80', desc: 'Vật phẩm sưu tầm cổ điển, chạm khắc tinh tế, giá 6.5 Pi.' },
-            { id: 108, name: 'Gạo ST25 Hữu Cơ 50kg', category: 'Nông Sản & Hàng Sỉ', color: 'Xanh', price: 5, location: 'Sóc Trăng', wallet: 'GBMAINNET71B890X9920184A2', img: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=600&q=80', desc: 'Nông sản sạch bao 50kg, giá 5 Pi.' }
+        const initProds = [
+            { id: 1, name: 'Ferrari 488 Spider V8', category: 'Xe Cộ', color: 'Đỏ', price: 9, location: 'TP. Hồ Chí Minh', img: 'https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=600&q=80', desc: 'Siêu xe màu đỏ, thanh toán thuần Pi (9 Pi), tự chuyển về ví người mua.' },
+            { id: 2, name: 'Porsche Taycan Turbo', category: 'Xe Cộ', color: 'Xanh', price: 8, location: 'Cần Thơ', img: 'https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=600&q=80', desc: 'Xe điện màu xanh, sạc nhanh, thanh toán 8 Pi qua ví Pi.' },
+            { id: 3, name: 'Nhà Phố Trung Tâm Ninh Kiều', category: 'Bất Động Sản', color: 'Trắng', price: 9, location: 'Cần Thơ', img: 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=600&q=80', desc: 'Nhà đẹp khu trung tâm Cần Thơ, niêm yết 9 Pi.' },
+            { id: 4, name: 'Gạo Sạch Hữu Cơ 50kg', category: 'Nông Sản & Hàng Sỉ', color: 'Xanh', price: 5, location: 'An Giang', img: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=600&q=80', desc: 'Nông sản chất lượng cao bao 50kg, giá 5 Pi.' }
         ];
 
-        function clampPi(v) {
+        function clamp5to9(v) {
             const n = parseFloat(v);
             if (isNaN(n) || n < 5) return 5;
             if (n > 9) return 9;
             return Math.round(n * 10) / 10;
         }
 
-        let walletStore = JSON.parse(localStorage.getItem(KEY_WALLETS)) || {
-            activeNetwork: 'mainnet',
-            mainnet: { address: 'GBMAINNET71B890X9920184A2', balance: 1250.00 },
-            testnet: { address: 'GBTESTNET99A120M4450112C4', balance: 500.00 }
+        let cfg = JSON.parse(localStorage.getItem(K_CFG)) || {
+            network: 'mainnet',
+            mainnetReceiver: 'GBMAINNET_CHU_DU_AN_71B884A2',
+            testnetReceiver: 'GBTESTNET_CHU_DU_AN_99A112C4'
         };
 
-        let rawProds = JSON.parse(localStorage.getItem(KEY_PRODS));
-        let products = (rawProds && rawProds.length ? rawProds : seedProducts).map(p => ({
-            ...p,
-            price: clampPi(p.price),
-            currency: 'Pi'
-        }));
+        let rawP = JSON.parse(localStorage.getItem(K_PRODS));
+        let prods = (rawP && rawP.length ? rawP : initProds).map(x => ({ ...x, price: clamp5to9(x.price), currency: 'Pi' }));
+        let orders = JSON.parse(localStorage.getItem(K_ORDERS)) || [];
 
-        let orders = JSON.parse(localStorage.getItem(KEY_ORDERS)) || [];
-        let favIds = JSON.parse(localStorage.getItem(KEY_FAVS)) || [];
-
-        let activeCategory = 'all';
-        let onlyFavorites = false;
-        let pendingCheckoutProd = null;
-        let checkoutNet = 'mainnet';
+        let curCat = 'all';
+        let curPayItem = null;
+        let curPayNet = 'mainnet';
 
         window.onload = function() {
-            const av = localStorage.getItem('pinexus_avatar');
-            if (av) document.getElementById('hubAvatarImg').src = av;
-            persistAll();
-            syncNetworkUI();
-            renderMarket();
+            const av = localStorage.getItem('piautopay_avatar');
+            if (av) document.getElementById('avatarImg').src = av;
+            persist();
+            syncCfgUI();
+            renderShop();
             renderMyListings();
             renderOrders();
-            renderStats();
-            updateBadges();
+            updateCounts();
         };
 
-        function persistAll() {
+        function persist() {
             try {
-                localStorage.setItem(KEY_PRODS, JSON.stringify(products));
-                localStorage.setItem(KEY_ORDERS, JSON.stringify(orders));
-                localStorage.setItem(KEY_WALLETS, JSON.stringify(walletStore));
-                localStorage.setItem(KEY_FAVS, JSON.stringify(favIds));
+                localStorage.setItem(K_PRODS, JSON.stringify(prods));
+                localStorage.setItem(K_ORDERS, JSON.stringify(orders));
+                localStorage.setItem(K_CFG, JSON.stringify(cfg));
             } catch (_) {}
         }
 
-        function setNetworkMode(net) {
-            walletStore.activeNetwork = net === 'testnet' ? 'testnet' : 'mainnet';
-            checkoutNet = walletStore.activeNetwork;
-            persistAll();
-            syncNetworkUI();
+        function setNet(n) {
+            cfg.network = n === 'testnet' ? 'testnet' : 'mainnet';
+            curPayNet = cfg.network;
+            persist();
+            syncCfgUI();
         }
 
-        function syncNetworkUI() {
-            const isMain = walletStore.activeNetwork === 'mainnet';
-            const activeObj = isMain ? walletStore.mainnet : walletStore.testnet;
-            const balFmt = `${Number(activeObj.balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Pi`;
-
-            document.getElementById('btnNetMainnet').className = isMain
+        function syncCfgUI() {
+            const isMain = cfg.network === 'mainnet';
+            document.getElementById('btnMainnet').className = isMain
                 ? 'px-2.5 py-1 rounded-full bg-emerald-600 text-white shadow transition'
                 : 'px-2.5 py-1 rounded-full text-slate-600 hover:text-slate-900 transition';
-            document.getElementById('btnNetTestnet').className = !isMain
+            document.getElementById('btnTestnet').className = !isMain
                 ? 'px-2.5 py-1 rounded-full bg-sky-600 text-white shadow transition'
                 : 'px-2.5 py-1 rounded-full text-slate-600 hover:text-slate-900 transition';
 
-            document.getElementById('netDot').className = isMain
-                ? 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse'
-                : 'w-2 h-2 rounded-full bg-sky-500 animate-pulse';
+            document.getElementById('netStatusChip').className = isMain
+                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold px-3 py-1 rounded-full'
+                : 'bg-sky-100 text-sky-800 border border-sky-200 text-xs font-extrabold px-3 py-1 rounded-full';
+            document.getElementById('netStatusChip').innerHTML = isMain
+                ? '<i class="fa-solid fa-circle-nodes mr-1"></i>Mạng hiện tại: PI MAINNET'
+                : '<i class="fa-solid fa-flask mr-1"></i>Mạng hiện tại: PI TESTNET';
 
-            document.getElementById('heroNetBadge').className = isMain
-                ? 'inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold px-3 py-1 rounded-full'
-                : 'inline-flex items-center gap-1.5 bg-sky-100 text-sky-800 border border-sky-200 text-xs font-extrabold px-3 py-1 rounded-full';
-            document.getElementById('heroNetBadge').innerHTML = isMain
-                ? '<i class="fa-solid fa-circle-nodes"></i> Đang kết nối: Pi Mainnet'
-                : '<i class="fa-solid fa-flask"></i> Đang kết nối: Pi Testnet';
-
-            document.getElementById('heroNetLabel').innerText = isMain ? 'MAINNET' : 'TESTNET';
-            document.getElementById('heroNetLabel').className = isMain ? 'font-extrabold text-emerald-600 uppercase' : 'font-extrabold text-sky-600 uppercase';
-            document.getElementById('heroActiveWalletAddr').innerText = activeObj.address;
-            document.getElementById('heroBalanceVal').innerText = balFmt;
-            document.getElementById('topBalanceText').innerText = balFmt;
-
-            document.getElementById('walletMainnetAddrDisplay').innerText = walletStore.mainnet.address;
-            document.getElementById('walletTestnetAddrDisplay').innerText = walletStore.testnet.address;
-            document.getElementById('walletMainnetBal').innerText = `${Number(walletStore.mainnet.balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Pi`;
-            document.getElementById('walletTestnetBal').innerText = `${Number(walletStore.testnet.balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Pi`;
+            const activeAddr = isMain ? cfg.mainnetReceiver : cfg.testnetReceiver;
+            document.getElementById('bannerReceiverWallet').innerText = activeAddr;
+            document.getElementById('cfgMainnetAddr').value = cfg.mainnetReceiver;
+            document.getElementById('cfgTestnetAddr').value = cfg.testnetReceiver;
         }
 
-        function switchTab(tabName) {
-            ['market', 'listings', 'orders', 'wallet', 'stats'].forEach(t => {
-                const sec = document.getElementById(`tab-${t}`);
-                if (sec) sec.classList.add('hidden');
-                const nav = document.getElementById(`bnav-${t}`);
-                if (nav) {
-                    nav.classList.remove('text-purple-600');
-                    nav.classList.add('text-slate-400');
+        function saveReceiverWallets() {
+            const m = document.getElementById('cfgMainnetAddr').value.trim();
+            const t = document.getElementById('cfgTestnetAddr').value.trim();
+            if (m) cfg.mainnetReceiver = m;
+            if (t) cfg.testnetReceiver = t;
+            persist();
+            syncCfgUI();
+            alert('Đã lưu địa chỉ ví nhận Pi mặc định cho ứng dụng!');
+        }
+
+        function switchTab(name) {
+            ['shop', 'listings', 'wallet', 'orders'].forEach(id => {
+                const el = document.getElementById(`tab-${id}`);
+                if (el) el.classList.add('hidden');
+                const btn = document.getElementById(`nav-${id}`);
+                if (btn) {
+                    btn.classList.remove('text-purple-600');
+                    btn.classList.add('text-slate-400');
                 }
             });
-            const activeSec = document.getElementById(`tab-${tabName}`);
-            if (activeSec) activeSec.classList.remove('hidden');
-            const activeNav = document.getElementById(`bnav-${tabName}`);
-            if (activeNav) {
-                activeNav.classList.remove('text-slate-400');
-                activeNav.classList.add('text-purple-600');
+            document.getElementById(`tab-${name}`).classList.remove('hidden');
+            const active = document.getElementById(`nav-${name}`);
+            if (active) {
+                active.classList.remove('text-slate-400');
+                active.classList.add('text-purple-600');
             }
-            if (tabName === 'stats') renderStats();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function toggleDrawer() {
-            document.getElementById('sideDrawer').classList.toggle('-translate-x-full');
-            document.getElementById('drawerBackdrop').classList.toggle('hidden');
+            document.getElementById('drawerPanel').classList.toggle('-translate-x-full');
+            document.getElementById('drawerBg').classList.toggle('hidden');
         }
 
-        function selectCategory(cat) {
-            activeCategory = cat;
-            document.querySelectorAll('.cat-pill').forEach(btn => {
-                const match = btn.getAttribute('data-cat') === cat;
-                btn.className = match
-                    ? 'cat-pill px-4 py-2 rounded-2xl text-xs font-extrabold bg-purple-600 text-white shadow-sm whitespace-nowrap transition'
-                    : 'cat-pill px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-purple-400 whitespace-nowrap transition';
+        function filterCat(cat) {
+            curCat = cat;
+            document.querySelectorAll('.c-pill').forEach(b => {
+                const match = b.getAttribute('data-c') === cat;
+                b.className = match
+                    ? 'c-pill px-4 py-2 rounded-2xl text-xs font-extrabold bg-purple-600 text-white shadow-xs whitespace-nowrap'
+                    : 'c-pill px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-purple-400 whitespace-nowrap';
             });
-            document.getElementById('marketHeading').innerHTML = `<i class="fa-solid fa-fire text-orange-500 mr-2"></i>${cat === 'all' ? 'Sản Phẩm Đang Mở Bán (5 – 9 Pi)' : cat}`;
-            renderMarket();
-            switchTab('market');
+            document.getElementById('shopTitle').innerHTML = `<i class="fa-solid fa-store text-emerald-600 mr-2"></i>${cat === 'all' ? 'Danh Sách Sản Phẩm Thuần Pi (5 – 9 Pi)' : cat}`;
+            renderShop();
+            switchTab('shop');
         }
 
-        function setQuickColor(c) {
-            document.getElementById('filterColor').value = c;
-            renderMarket();
+        function quickColor(c) {
+            document.getElementById('cSelect').value = c;
+            renderShop();
         }
 
-        function toggleOnlyFavorites() {
-            onlyFavorites = !onlyFavorites;
-            const btn = document.getElementById('btnOnlyFav');
-            btn.className = onlyFavorites
-                ? 'px-3 py-1 rounded-full text-xs font-bold bg-rose-600 text-white border border-rose-600 transition'
-                : 'px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition';
-            renderMarket();
-        }
-
-        function toggleFavorite(id, ev) {
-            if (ev) ev.stopPropagation();
-            if (favIds.includes(id)) favIds = favIds.filter(x => x !== id);
-            else favIds.push(id);
-            persistAll();
-            updateBadges();
-            renderMarket();
-        }
-
-        function handleAvatarUpload(ev) {
-            const file = ev.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                document.getElementById('hubAvatarImg').src = e.target.result;
-                try { localStorage.setItem('pinexus_avatar', e.target.result); } catch (_) {}
+        function updateAvatar(e) {
+            const f = e.target.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => {
+                document.getElementById('avatarImg').src = ev.target.result;
+                try { localStorage.setItem('piautopay_avatar', ev.target.result); } catch (_) {}
             };
-            reader.readAsDataURL(file);
+            r.readAsDataURL(f);
         }
 
-        function renderMarket() {
-            const grid = document.getElementById('marketGrid');
-            const q = document.getElementById('searchBox').value.trim().toLowerCase();
-            const color = document.getElementById('filterColor').value;
-            const priceFilter = document.getElementById('filterPrice').value;
-            const sort = document.getElementById('sortMarket').value;
+        function renderShop() {
+            const grid = document.getElementById('shopGrid');
+            const q = document.getElementById('qInput').value.trim().toLowerCase();
+            const color = document.getElementById('cSelect').value;
+            const pFilter = document.getElementById('pSelect').value;
+            const sort = document.getElementById('sSelect').value;
 
-            let list = products.filter(p => {
-                const okCat = activeCategory === 'all' || p.category === activeCategory;
-                const pColor = (p.color || '').toLowerCase();
-                const okColor = color === 'all' || pColor.includes(color.toLowerCase()) || p.name.toLowerCase().includes(color.toLowerCase()) || (p.desc || '').toLowerCase().includes(color.toLowerCase());
-                const okSearch = !q || p.name.toLowerCase().includes(q) || (p.desc || '').toLowerCase().includes(q) || p.location.toLowerCase().includes(q) || pColor.includes(q);
-                const okPrice = priceFilter === 'all' || Math.floor(Number(p.price)) === Number(priceFilter);
-                const okFav = !onlyFavorites || favIds.includes(p.id);
-                return okCat && okColor && okSearch && okPrice && okFav;
+            let list = prods.filter(p => {
+                const okC = curCat === 'all' || p.category === curCat;
+                const pc = (p.color || '').toLowerCase();
+                const okColor = color === 'all' || pc.includes(color.toLowerCase()) || p.name.toLowerCase().includes(color.toLowerCase()) || (p.desc || '').toLowerCase().includes(color.toLowerCase());
+                const okQ = !q || p.name.toLowerCase().includes(q) || (p.desc || '').toLowerCase().includes(q) || p.location.toLowerCase().includes(q) || pc.includes(q);
+                const okP = pFilter === 'all' || Math.floor(Number(p.price)) === Number(pFilter);
+                return okC && okColor && okQ && okP;
             });
 
             if (sort === 'asc') list.sort((a, b) => a.price - b.price);
             else if (sort === 'desc') list.sort((a, b) => b.price - a.price);
 
-            document.getElementById('marketCountText').innerText = `${list.length} mục`;
+            document.getElementById('shopCount').innerText = `${list.length} mục`;
 
             if (!list.length) {
-                grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 text-sm"><i class="fa-solid fa-box-open text-3xl mb-2 block"></i>Không có sản phẩm phù hợp với bộ lọc hiện tại.</div>`;
+                grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 text-sm">Không có sản phẩm phù hợp.</div>`;
                 return;
             }
 
-            grid.innerHTML = list.map(p => {
-                const isFav = favIds.includes(p.id);
-                const imgSrc = p.img || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80';
-                return `
-                    <div class="bg-white border border-slate-200/90 rounded-2xl overflow-hidden hover:border-purple-400 transition flex flex-col justify-between shadow-xs group">
-                        <div>
-                            <div class="relative h-44 bg-slate-100 overflow-hidden">
-                                <img src="${imgSrc}" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
-                                <span class="absolute top-2.5 left-2.5 bg-white/95 text-purple-700 border border-purple-100 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full shadow-2xs">${p.category}</span>
-                                <button onclick="toggleFavorite(${p.id}, event)" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-2xs transition">
-                                    <i class="fa-${isFav ? 'solid text-rose-500' : 'regular text-slate-500'} fa-heart text-sm"></i>
-                                </button>
-                                ${p.color ? `<span class="absolute bottom-2.5 left-2.5 bg-slate-900/75 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">${p.color}</span>` : ''}
-                            </div>
-                            <div class="p-4 space-y-1.5">
-                                <h3 class="font-extrabold text-sm text-slate-900 line-clamp-1">${p.name}</h3>
-                                <p class="text-xs text-slate-500 line-clamp-2">${p.desc || ''}</p>
-                                <div class="text-[11px] text-slate-400 pt-1"><i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>${p.location}</div>
-                            </div>
+            grid.innerHTML = list.map(p => `
+                <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-purple-400 transition flex flex-col justify-between shadow-xs group">
+                    <div>
+                        <div class="relative h-44 bg-slate-100 overflow-hidden">
+                            <img src="${p.img || ''}" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                            <span class="absolute top-2.5 left-2.5 bg-white/95 text-purple-700 border border-purple-100 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">${p.category}</span>
+                            ${p.color ? `<span class="absolute top-2.5 right-2.5 bg-slate-900/75 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">${p.color}</span>` : ''}
                         </div>
-                        <div class="px-4 pb-4 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                            <div>
-                                <span class="text-[10px] text-slate-400 block">Giá Pi</span>
-                                <span class="font-black text-emerald-600 text-base">${p.price} Pi</span>
-                            </div>
-                            <button onclick="openCheckoutModal(${p.id})" class="bg-gradient-to-r from-purple-600 to-sky-600 hover:opacity-95 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-xs transition">
-                                Mua & Chuyển Ví
-                            </button>
+                        <div class="p-4 space-y-1">
+                            <h3 class="font-extrabold text-sm text-slate-900 line-clamp-1">${p.name}</h3>
+                            <p class="text-xs text-slate-500 line-clamp-2">${p.desc || ''}</p>
+                            <div class="text-[11px] text-slate-400 pt-1"><i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>${p.location}</div>
                         </div>
                     </div>
-                `;
-            }).join('');
+                    <div class="px-4 pb-4 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] text-slate-400 block">Giá Pi</span>
+                            <span class="font-black text-emerald-600 text-base">${p.price} Pi</span>
+                        </div>
+                        <button onclick="openPayModal(${p.id})" class="bg-gradient-to-r from-emerald-600 to-purple-600 hover:opacity-95 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-xs transition">
+                            Mua & Chuyển Ví
+                        </button>
+                    </div>
+                </div>
+            `).join('');
         }
 
-        function openCheckoutModal(prodId) {
-            const p = products.find(x => x.id === prodId);
+        function openPayModal(id) {
+            const p = prods.find(x => x.id === id);
             if (!p) return;
-            pendingCheckoutProd = p;
-            checkoutNet = walletStore.activeNetwork;
-            document.getElementById('coImg').src = p.img || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80';
-            document.getElementById('coCat').innerText = p.category;
-            document.getElementById('coTitle').innerText = p.name;
-            document.getElementById('coLoc').innerHTML = `<i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>${p.location}`;
-            document.getElementById('coPrice').innerText = `${p.price} Pi`;
-            setCheckoutNetwork(checkoutNet);
-            document.getElementById('checkoutModal').classList.remove('hidden');
+            curPayItem = p;
+            curPayNet = cfg.network;
+            document.getElementById('payImg').src = p.img || '';
+            document.getElementById('payTitle').innerText = p.name;
+            document.getElementById('payLoc').innerHTML = `<i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>${p.location}`;
+            document.getElementById('payAmount').innerText = `${p.price} Pi`;
+            choosePayNet(curPayNet);
+            document.getElementById('payModal').classList.remove('hidden');
         }
 
-        function closeCheckoutModal() {
-            document.getElementById('checkoutModal').classList.add('hidden');
-            pendingCheckoutProd = null;
+        function closePayModal() {
+            document.getElementById('payModal').classList.add('hidden');
+            curPayItem = null;
         }
 
-        function setCheckoutNetwork(net) {
-            checkoutNet = net === 'testnet' ? 'testnet' : 'mainnet';
-            const isMain = checkoutNet === 'mainnet';
-            document.getElementById('coPickMainnet').className = isMain
-                ? 'p-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-left transition'
-                : 'p-3 rounded-2xl border-2 border-slate-200 bg-white text-left transition';
-            document.getElementById('coPickTestnet').className = !isMain
-                ? 'p-3 rounded-2xl border-2 border-sky-500 bg-sky-50 text-left transition'
-                : 'p-3 rounded-2xl border-2 border-slate-200 bg-white text-left transition';
-
-            const baseAddr = pendingCheckoutProd && pendingCheckoutProd.wallet
-                ? pendingCheckoutProd.wallet
-                : (isMain ? walletStore.mainnet.address : walletStore.testnet.address);
-            document.getElementById('coTargetAddr').innerText = isMain
-                ? baseAddr
-                : `TESTNET::${baseAddr}`;
+        function choosePayNet(net) {
+            curPayNet = net === 'testnet' ? 'testnet' : 'mainnet';
+            const isMain = curPayNet === 'mainnet';
+            document.getElementById('pickMain').className = isMain
+                ? 'p-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-left'
+                : 'p-3 rounded-2xl border-2 border-slate-200 bg-white text-left';
+            document.getElementById('pickTest').className = !isMain
+                ? 'p-3 rounded-2xl border-2 border-sky-500 bg-sky-50 text-left'
+                : 'p-3 rounded-2xl border-2 border-slate-200 bg-white text-left';
+            document.getElementById('payReceiverAddr').innerText = isMain ? cfg.mainnetReceiver : cfg.testnetReceiver;
         }
 
-        function buildPiWalletRedirectUrl(net, amountPi, memo, addr) {
-            const encodedMemo = encodeURIComponent(`${memo} (${amountPi} Pi)`);
-            const encodedAddr = encodeURIComponent(addr);
-            if (net === 'testnet') {
-                return `https://minepi.com/wallet-testnet?to=${encodedAddr}&amount=${amountPi}&memo=${encodedMemo}`;
-            }
-            return `https://minepi.com/wallet-mainnet?to=${encodedAddr}&amount=${amountPi}&memo=${encodedMemo}`;
-        }
+        function triggerBuyerWalletPayment() {
+            if (!curPayItem) return;
+            const amount = clamp5to9(curPayItem.price);
+            const receiver = curPayNet === 'testnet' ? cfg.testnetReceiver : cfg.mainnetReceiver;
+            const memo = `${curPayItem.name} - ${amount} Pi`;
 
-        function launchPiWalletRedirect(net, amountPi, memo) {
-            const addr = net === 'testnet' ? walletStore.testnet.address : walletStore.mainnet.address;
-            const url = buildPiWalletRedirectUrl(net, amountPi, memo, addr);
             orders.unshift({
-                id: 'PI-' + String(Date.now()).slice(-6),
-                productName: memo,
-                amountPi: clampPi(amountPi),
-                network: net.toUpperCase(),
-                targetWallet: addr,
-                redirected: true,
-                status: 'Đã chuyển hướng ví Pi',
+                id: 'TX-' + String(Date.now()).slice(-6),
+                title: curPayItem.name,
+                amountPi: amount,
+                network: curPayNet.toUpperCase(),
+                receiver,
                 time: new Date().toLocaleString('vi-VN')
             });
-            persistAll();
+            persist();
             renderOrders();
-            updateBadges();
+            updateCounts();
+
+            // Nếu đang mở trong Pi Browser có Pi SDK thì gọi trực tiếp luồng tạo thanh toán sang ví người mua
+            if (window.Pi && typeof window.Pi.createPayment === 'function') {
+                try {
+                    window.Pi.createPayment({
+                        amount,
+                        memo,
+                        metadata: { productId: curPayItem.id, receiver, network: curPayNet }
+                    }, {
+                        onReadyForServerApproval: function(paymentId) {
+                            console.log('Ready for server approval:', paymentId);
+                        },
+                        onReadyForServerCompletion: function(paymentId, txid) {
+                            alert(`Thanh toán thành công ${amount} Pi! Mã giao dịch: ${txid}`);
+                        },
+                        onCancel: function() {
+                            alert('Người mua đã hủy thao tác trên ví Pi.');
+                        },
+                        onError: function(err) {
+                            console.warn('Pi SDK fallback redirect:', err);
+                            redirectToPiWalletUrl(curPayNet, amount, receiver, memo);
+                        }
+                    });
+                    closePayModal();
+                    return;
+                } catch (_) {}
+            }
+
+            redirectToPiWalletUrl(curPayNet, amount, receiver, memo);
+            closePayModal();
+        }
+
+        function redirectToPiWalletUrl(net, amount, receiver, memo) {
+            const url = net === 'testnet'
+                ? `https://minepi.com/wallet-testnet?to=${encodeURIComponent(receiver)}&amount=${amount}&memo=${encodeURIComponent(memo)}`
+                : `https://minepi.com/wallet-mainnet?to=${encodeURIComponent(receiver)}&amount=${amount}&memo=${encodeURIComponent(memo)}`;
             window.open(url, '_blank', 'noopener,noreferrer');
         }
 
-        function executePiOrderAndRedirect(shouldRedirect) {
-            if (!pendingCheckoutProd) return;
-            const p = pendingCheckoutProd;
-            const amount = clampPi(p.price);
-            const netObj = checkoutNet === 'testnet' ? walletStore.testnet : walletStore.mainnet;
-
-            if (netObj.balance < amount) {
-                alert(`Số dư ví ${checkoutNet.toUpperCase()} không đủ (${netObj.balance} Pi). Hãy nạp thêm Pi thử nghiệm ở tab Ví Pi.`);
+        function renderOrders() {
+            const box = document.getElementById('ordersList');
+            if (!orders.length) {
+                box.innerHTML = `<div class="py-10 text-center text-slate-400 text-sm">Chưa có lượt chuyển ví thanh toán nào.</div>`;
                 return;
             }
-
-            netObj.balance = Math.round((netObj.balance - amount) * 100) / 100;
-            const targetAddr = document.getElementById('coTargetAddr').innerText;
-
-            orders.unshift({
-                id: 'PI-' + String(Date.now()).slice(-6),
-                productName: p.name,
-                amountPi: amount,
-                network: checkoutNet.toUpperCase(),
-                targetWallet: targetAddr,
-                redirected: shouldRedirect,
-                status: shouldRedirect ? `Đã chuyển ví ${checkoutNet.toUpperCase()}` : 'Đã giữ ký quỹ Pi',
-                time: new Date().toLocaleString('vi-VN')
-            });
-
-            persistAll();
-            syncNetworkUI();
-            renderOrders();
-            updateBadges();
-            closeCheckoutModal();
-
-            if (shouldRedirect) {
-                const url = buildPiWalletRedirectUrl(checkoutNet, amount, p.name, targetAddr);
-                window.open(url, '_blank', 'noopener,noreferrer');
-            } else {
-                alert(`Đã ghi nhận đơn ${p.name} (${amount} Pi) trên mạng ${checkoutNet.toUpperCase()}.`);
-            }
+            box.innerHTML = orders.map(o => `
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono text-xs font-extrabold">${o.id}</span>
+                            <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${o.network === 'TESTNET' ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700'}">${o.network}</span>
+                            <span class="text-[11px] text-slate-400">${o.time}</span>
+                        </div>
+                        <div class="font-extrabold text-sm text-slate-900 truncate mt-0.5">${o.title}</div>
+                        <div class="text-[11px] font-mono text-slate-500 truncate">Ví nhận của bạn: ${o.receiver}</div>
+                    </div>
+                    <div class="font-black text-emerald-600 text-base shrink-0">${o.amountPi} Pi</div>
+                </div>
+            `).join('');
         }
 
-        function renderOrders() {
-            const box = document.getElementById('ordersContainer');
-            if (!orders.length) {
-                box.innerHTML = `<div class="py-10 text-center text-slate-400 text-sm"><i class="fa-solid fa-receipt text-3xl mb-2 block"></i>Chưa có đơn hàng hoặc lượt chuyển ví Pi nào.</div>`;
+        function renderMyListings() {
+            const box = document.getElementById('myListingsGrid');
+            box.innerHTML = prods.map(p => `
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-xs">
+                    <div class="flex items-center gap-3">
+                        <img src="${p.img || ''}" class="w-16 h-16 rounded-xl object-cover bg-slate-100 shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <span class="text-[10px] font-bold bg-purple-50 text-purple-700 px-2 py-0.5 rounded-full">${p.category}</span>
+                            <h4 class="font-extrabold text-sm text-slate-900 truncate mt-1">${p.name}</h4>
+                            <div class="font-black text-xs text-emerald-600 mt-0.5">${p.price} Pi • ${p.location}</div>
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-3 pt-2 border-t border-slate-100 text-xs font-bold">
+                        <button onclick="openPostModal(${p.id})" class="text-amber-600 hover:underline"><i class="fa-solid fa-pen mr-1"></i>Sửa</button>
+                        <button onclick="delProd(${p.id})" class="text-rose-500 hover:underline"><i class="fa-solid fa-trash mr-1"></i>Xóa</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateCounts() {
+            document.getElementById('badgeAllCount').innerText = prods.length;
+            document.getElementById('badgeOrderCount').innerText = orders.length;
+        }
+
+        function openPostModal(editId = null) {
+            document.getElementById('postForm').reset();
+            document.getElementById('editId').value = '';
+            if (editId) {
+                const p = prods.find(x => x.id === editId);
+                if (p) {
+                    document.getElementById('postTitle').innerHTML = `<i class="fa-solid fa-pen text-purple-600 mr-2"></i>Sửa Tin (#${p.id})`;
+                    document.getElementById('editId').value = p.id;
+                    document.getElementById('pName').value = p.name;
+                    document.getElementById('pCat').value = p.category;
+                    document.getElementById('pPrice').value = clamp5to9(p.price);
+                    document.getElementById('pColor').value = p.color || '';
+                    document.getElementById('pLoc').value = p.location;
+                    document.getElementById('pDesc').value = p.desc || '';
+                }
+            } else {
+                document.getElementById('postTitle').innerHTML = `<i class="fa-solid fa-circle-plus text-purple-600 mr-2"></i>Đăng Bài Thuần Pi (5 – 9 Pi)`;
+            }
+            document.getElementById('postModal').classList.remove('hidden');
+        }
+
+        function closePostModal() {
+            document.getElementById('postModal').classList.add('hidden');
+        }
+
+        function submitPost(e) {
+            e.preventDefault();
+            const rawP = parseFloat(document.getElementById('pPrice').value);
+            if (isNaN(rawP) || rawP < 5 || rawP > 9) {
+                alert('Giá phải nằm trong khoảng từ 5 Pi đến 9 Pi!');
                 return;
             }
-            box.innerHTML = orders.map(o => {
-                const isTest = o.network === 'TESTNET';
-                return `
-                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div class="space-y-1 min-w-0">
-                            <div class="flex flex-wrap items-center gap-2
+            const validP = Math.round(rawP * 10) / 10;
+            const editId = document.getElementById('editId').value;
+            const files = document.getElementById('pImgFile').files;
+
+            let img = 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=600&q=80';
+            if (files && files.length > 0) img = URL.createObjectURL(files[0]);
+            else if (editId) {
+                const old = prods.find(x => x.id === parseInt(editId));
+                if (old && old.img) img = old.img;
+            }
+
+            const item = {
+                id: editId ? parseInt(editId) : Date.now(),
+                name: document.getElementById('pName').value.trim(),
+                category: document.getElementById('pCat').value,
+                color: document.getElementById('pColor').value.trim(),
+                currency: 'Pi',
+                price: validP,
+                location: document.getElementById('pLoc').value.trim(),
+                img,
+                desc: document.getElementById('pDesc').value.trim()
+            };
+
+            if (editId) {
+                const idx = prods.findIndex(x => x.id === parseInt(editId));
+                if (idx !== -1) prods[idx] = item;
+            } else {
+                prods.unshift(item);
+            }
+
+            persist();
+            renderShop();
+            renderMyListings();
+            updateCounts();
+            closePostModal();
+        }
+
+        function delProd(id) {
+            if (confirm('Xóa sản phẩm này?')) {
+                prods = prods.filter(x => x.id !== id);
+                persist();
+                renderShop();
+                renderMyListings();
+                updateCounts();
+            }
+        }
+    </script>
+</body>
+</html>
